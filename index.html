@@ -1064,7 +1064,7 @@ function gameNo(S){return (STORY[S.story]||STORIES[0]).num+""+S.seed}
 /* A typed accusation is judged by the phone: the right name, plus the method and the motive in any plain words. */
 function judge(who,how,why){const h=String(how||"").toLowerCase(),w=String(why||"").toLowerCase();return who===KILLER&&ST.HOWRX.test(h)&&ST.WHYRX.test(w)}
 /* Host passcode, stored as a check value. */
-const HOSTKEY=2686303618;
+const HOSTKEY=682544041;
 function hostOk(raw){let x=2166136261;for(const c of String(raw||"").toLowerCase().replace(/\s/g,"")){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return (x>>>0)===HOSTKEY}
 function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
