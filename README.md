@@ -2,6 +2,6 @@
 
 Murder mystery party games played on each guest's own phone, with a table screen for a TV.
 
-- `lake-house/`: Murder at the Pontchartrain Lake House
+`index.html` is the whole game: six stories, picked by the host. It is built elsewhere and copied here.
 
-Each story is one self-contained page. The pages are built elsewhere and copied here.
+`lake-house/` forwards old links to the game.
