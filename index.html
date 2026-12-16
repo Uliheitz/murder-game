@@ -161,7 +161,9 @@ function kills(n){return n<=3?0:n<=5?1:n<=8?2:n<=12?3:4}
 /* ---------- The stories ---------- */
 /* Each story file pushes one story here: its places, clues, cast, case text, solution, judge words and map. The engine below plays whichever one the host picked. */
 const STORIES=[];
-/* A quiet floor plan drawn from a short list of rooms, in the look of the lake house map. Rooms are [x,y,w,h,fill] on an 800 by 600 sheet.
+/* A floor plan drawn from a list of rooms, in the look of the lake house map. Rooms are [x,y,w,h,fill,pattern,shape,outline,label] on an 800 by 600 sheet.
+   shape is an SVG path for a room that is not a plain box (a ship's bow, a round hall, a tent); label is then the box [x,y,w,h] its name and faces sit in.
+   Doors are [x1,y1,x2,y2,width]: a stroke in the floor colour that opens a gap in the walls.
    Returns the drawing and each room's place on it in per cent, for the room buttons that sit on top. */
 const mR=(x,y,w,h,rx,c)=>'<rect class="'+(c||"mf")+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||0)+'"/>';
 const mC=(x,y,r,c)=>'<circle class="'+(c||"mf")+'" cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
@@ -177,10 +179,11 @@ function plan(o){
    '<pattern id="mRow" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 7h14" stroke="rgba(120,180,120,.22)" stroke-width="3" stroke-dasharray="5 2"/></pattern></defs>'+
    '<rect width="800" height="600" fill="'+(o.bg||"#101d19")+'"/><rect width="800" height="600" fill="url(#'+(o.bgPat||"mDot")+')"/>'+(o.under||"");
   for(const h of o.halls||[]) s+='<rect x="'+h[0]+'" y="'+h[1]+'" width="'+h[2]+'" height="'+h[3]+'" fill="'+hall+'"/>';
-  for(const k in o.rooms){const r=o.rooms[k];
-    s+='<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+(r[4]||"#161d26")+'"/><rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="url(#'+(r[5]||"mPlank")+')"/><rect class="mw" x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'"/>';
-    pos[k]=[r[0]/8,r[1]/6,r[2]/8,r[3]/6].map(v=>Math.round(v*100)/100)}
-  for(const d of o.doors||[]) s+='<path d="M'+d[0]+' '+d[1]+'L'+d[2]+' '+d[3]+'" stroke="'+hall+'" stroke-width="5"/>';
+  for(const k in o.rooms){const r=o.rooms[k],f=r[4]||"#161d26",pt="url(#"+(r[5]||"mPlank")+")",cl=r[7]||"mw",L=r[8]||r;
+    if(r[6]) s+='<path d="'+r[6]+'" fill="'+f+'"/><path d="'+r[6]+'" fill="'+pt+'"/><path class="'+cl+'" d="'+r[6]+'"/>';
+    else s+='<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+f+'"/><rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="'+pt+'"/><rect class="'+cl+'" x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'"/>';
+    pos[k]=[L[0]/8,L[1]/6,L[2]/8,L[3]/6].map(v=>Math.round(v*100)/100)}
+  for(const d of o.doors||[]) s+='<path d="M'+d[0]+' '+d[1]+'L'+d[2]+' '+d[3]+'" stroke="'+(d[5]||hall)+'" stroke-width="'+(d[4]||5)+'"/>';
   return {art:s+(o.over||"")+'</svg>',pos:pos};
 }
 /* ---------- Story 1: the Pontchartrain Lake House (second story, 16 Dec: new victim, killer and plot, full parts for 16) ---------- */
@@ -444,22 +447,28 @@ const SOLUTION=["Odette Guidry killed Gus Delacroix, with the Belle's giant birt
  "Everyone else was hiding something smaller, from Camille's IOUs to Marcel's gumbo."];
 const HOWRX=/bottle|champagne|magnum|bubbly/;
 const WHYRX=/father|\bdad\b|daddy|papa|henri|marchand|delta rose|\bfire\b|burn|arson|insurance|watchman|reveng|aveng|blame/;
-const M=plan({bg:"#0e3349",bgPat:"mWave",
- under:'<path d="M58 56H640C760 56 796 150 796 300C796 450 760 544 640 544H58Z" fill="#1b1c1f" stroke="#70859a" stroke-width="3"/>'+
-  '<rect x="8" y="150" width="44" height="300" rx="6" fill="#1b1c1f" stroke="#70859a" stroke-width="2"/>'+[0,1,2,3,4,5,6,7,8].map(i=>mP("M12 "+(172+i*32)+"h36")).join("")+mP("M52 240h6M52 360h6","mw")+
-  mT("MISSISSIPPI RIVER",330,582,10,0,"rgba(150,205,225,.6)")+mT("FOG",330,34,10,0,"rgba(150,205,225,.45)")+mT("BOW",766,304,7)+mT("PROMENADE",310,304,8)+mT("PADDLEWHEEL",30,480,6,0),
- halls:[[70,280,486,40],[546,70,10,460],[556,285,180,30]],
- rooms:{deck:[70,70,150,210,"#1d1817"],ballroom:[228,70,160,210],casino:[396,70,150,210,"#16211c","mGrid"],engine:[70,320,150,210,"#1b1b1b","mGrid"],galley:[228,320,160,210,"#191c20","mGrid"],purser:[396,320,150,210],wheel:[556,95,180,190,"#121a25"],cabins:[556,315,180,190]},
- doors:[[130,280,162,280],[292,280,324,280],[455,280,487,280],[130,320,162,320],[292,320,324,320],[455,320,487,320],[625,285,657,285],[625,315,657,315]],
+/* Two decks, one above the other: the Texas deck upstairs and the main deck downstairs, each with its bow to the right and the paddlewheel astern. */
+const hull=y=>"M70 "+(y)+"H620C724 "+y+" 786 "+(y+62)+" 786 "+(y+114)+"C786 "+(y+166)+" 724 "+(y+228)+" 620 "+(y+228)+"H70Z";
+const bow=y=>"M586 "+(y+12)+"H620C712 "+(y+12)+" 770 "+(y+66)+" 770 "+(y+114)+"C770 "+(y+162)+" 712 "+(y+216)+" 620 "+(y+216)+"H586Z";
+const M=plan({bg:"#0e3349",bgPat:"mWave",hallFill:"#1b1c1f",
+ under:'<path d="'+hull(46)+'" fill="#1b1c1f" stroke="#70859a" stroke-width="3"/><path d="'+hull(336)+'" fill="#1b1c1f" stroke="#70859a" stroke-width="3"/>'+
+  '<rect x="14" y="70" width="48" height="470" rx="8" fill="#1b1c1f" stroke="#70859a" stroke-width="2"/>'+Array.from({length:15},(x,i)=>mP("M18 "+(92+i*30)+"h40")).join("")+mP("M62 160h8M62 450h8","mw")+
+  mT("TEXAS DECK, UPSTAIRS",300,36,9)+mT("MAIN DECK, DOWNSTAIRS",300,326,9)+mT("MISSISSIPPI RIVER",400,592,10,0,"rgba(150,205,225,.6)")+mT("FOG",700,312,10,0,"rgba(150,205,225,.45)")+mT("PADDLEWHEEL",38,305,7,-90)+
+  /* wake and gangway */mP("M2 120q6 10 0 20M6 240q6 10 0 20M2 380q6 10 0 20M6 480q6 10 0 20")+mP("M300 564v22M330 564v22M300 572h30M300 580h30")+mT("GANGWAY UP",388,582,6),
+ rooms:{deck:[78,58,150,204,"#1d1817","mPlank",null,"md"],purser:[236,58,146,204],wheel:[390,58,188,204,"#121a25"],cabins:[596,96,150,128,"#161d26","mPlank",bow(46),"mw",[596,96,150,128]],
+  engine:[78,348,160,204,"#1b1b1b","mGrid"],galley:[246,348,150,204,"#191c20","mGrid"],ballroom:[404,348,174,204],casino:[596,386,150,128,"#16211c","mGrid",bow(336),"mw",[596,386,150,128]]},
+ doors:[[232,140,232,172,14],[386,140,386,172,14],[582,140,582,172,14],[242,430,242,462,14],[400,430,400,462,14],[582,430,582,462,14]],
  over:
-  /* open deck: deck chairs */[0,1,2].map(i=>mR(82+i*44,206,30,52,6)).join("")+
-  /* ballroom: stage, dance floor, bar */mR(236,200,30,70,3,"mg")+mC(326,222,34,"ml")+mC(326,222,13)+mR(346,84,34,22,3)+
-  /* casino: tables and cage */mC(436,214,20,"mt")+mC(500,214,20,"mt")+mC(468,254,14,"mg")+mR(512,80,26,40,2)+
-  /* engine: boilers and winch */mC(110,480,28)+mC(178,480,28)+mR(180,330,32,22,2,"mg")+
-  /* galley: counters */mR(238,500,140,20,2)+mR(352,420,26,72,2)+mC(266,462,11)+
-  /* purser: desk and safe */mR(410,480,70,24,2)+mR(512,494,24,24,2,"mg")+
-  /* cabins */mP("M556 440h180M601 440v65M646 440v65M691 440v65")+
-  /* wheelhouse: the wheel */mC(690,236,24,"mg")+mC(690,236,7)+mP("M690 204v64M658 236h64M667 213l46 46M713 213l-46 46")});
+  /* open deck: rail, deck chairs, stairs down */mP("M78 58h150M78 262h150","mw")+[0,1].map(i=>mR(90+i*38,198,24,50,6)).join("")+mR(186,196,34,58,2)+mP("M186 206h34M186 216h34M186 226h34M186 236h34M186 246h34")+
+  /* smokestacks */mC(300,36,9,"mg")+mC(332,36,9,"mg")+
+  /* purser: desk, key board and safe */mR(248,216,70,24,2)+mR(346,224,26,26,2,"mg")+mP("M248 196h50M254 196v8M266 196v8M278 196v8M290 196v8")+
+  /* wheelhouse: the wheel, the chart table and the windows */mC(528,206,26,"mg")+mC(528,206,7)+mP("M528 174v64M496 206h64M505 183l46 46M551 183l-46 46")+mR(402,220,60,30,2)+mP("M572 70v180","md")+
+  /* cabins in the bow */mP("M586 190H752M640 190v70M694 190v62")+[0,1,2].map(i=>mR(598+i*54,206,30,26,3)).join("")+
+  /* engine room: boilers, pipes and the anchor winch */mC(118,512,26)+mC(182,512,26)+mP("M118 486v-40h64v40")+mR(196,360,30,22,2,"mg")+mR(86,430,20,50,2)+
+  /* galley: counters and stove */mR(256,524,130,18,2)+mR(366,440,22,72,2)+mC(282,494,10)+mC(312,494,10)+
+  /* ballroom: stage, dance floor and bar */mR(412,470,28,72,3,"mg")+mC(504,488,38,"ml")+mC(504,488,14)+mR(536,358,34,22,3)+
+  /* casino: tables and the cash cage */mC(640,490,17,"mt")+mC(692,476,15,"mt")+mC(726,432,13,"mg")+mR(598,522,30,20,2,"mg")+
+  /* stairs up */mR(204,500,28,44,2)+mP("M204 510h28M204 520h28M204 530h28")});
 return {id:"belle",num:2,title:"Murder on the Magnolia Belle",tag:"A casino night on a Mississippi riverboat. The fog is down, the anchor is out, and the owner is dead in the wheelhouse.",pitch:"A charity casino night on a Mississippi paddle-wheeler. Fog pins the boat in mid-river, and her owner is found dead in the wheelhouse.",victim:"Gus Delacroix",vs:"Gus",him:"him",found:"The body was found in the wheelhouse.",mapTitle:"The boat",mapWord:"map of the boat",PLACES,CLUES,KILLER,CAST,C,CASE,SOLUTION,HOWRX,WHYRX,MAPART:M.art,MAPPOS:M.pos};
 })());
 /* ---------- Story 3: the Sugarplum Bake-Off ---------- */
@@ -586,22 +595,26 @@ const SOLUTION=["Dom Valente killed Barnaby Crane, by wiring the brass tree swit
 const HOWRX=/electr|shock|\bwir(e|es|ed|ing)\b|rewir|switch|current|volt|live (cable|handle|feed)|breaker|tree lights/;
 const WHYRX=/blackmail|hush|extort|paris|electrician|fraud|fake|phon(e)?y|restaurant|expos|reveal|\bsecret|\bpast\b|\blie[ds]?\b|lying|liar|ohio|valentine|threat|never trained/;
 const pine=(x,y,r)=>mC(x,y,r,"mt")+mC(x-r*.25,y-r*.2,r*.5,"mt");
-const M=plan({bg:"#141c24",
- under:'<rect x="58" y="56" width="690" height="488" rx="4" fill="#1b1c1f" stroke="#70859a" stroke-width="3"/>'+
-  [[20,60,16],[26,200,12],[18,420,18],[30,560,13],[400,24,12],[620,22,14],[772,120,15],[778,300,12],[770,470,17],[300,576,12],[560,580,14]].map(p=>pine(p[0],p[1],p[2])).join("")+
-  mT("SNOW",180,30,9,0,"rgba(200,220,235,.5)")+mT("ROAD CLOSED",400,592,8,0,"rgba(200,220,235,.5)")+mT("CORRIDOR",310,304,8)+mT("PORCH",770,304,7,-90),
- halls:[[70,280,486,40],[546,70,10,460],[556,285,180,30]],
- rooms:{grotto:[70,70,150,210,"#1f1719"],hall:[228,70,160,210,"#16211c"],control:[396,70,150,210,"#121a25","mGrid"],boiler:[70,320,150,210,"#1b1b1b","mGrid"],kitchen:[228,320,160,210,"#191c20","mGrid"],test:[396,320,150,210,"#191c20","mGrid"],star:[556,95,180,190],wardrobe:[556,315,180,190]},
- doors:[[130,280,162,280],[292,280,324,280],[455,280,487,280],[130,320,162,320],[292,320,324,320],[455,320,487,320],[625,285,657,285],[625,315,657,315]],
+/* A mountain lodge: the eight-sided Great Hall in the middle, with wings built on at different times. */
+const M=plan({bg:"#141c24",hallFill:"#1b1c1f",
+ under:[[142,32,386,162],[76,186,196,324],[262,186,266,236],[520,142,196,316],[322,414,206,166]].map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" fill="#1b1c1f"/>').join("")+
+  [[30,60,16],[60,130,12],[24,300,14],[40,520,18],[110,84,13],[230,568,12],[590,60,14],[660,96,12],[752,70,16],[766,250,13],[750,400,17],[772,540,14],[600,560,12],[700,520,15],[40,420,12]].map(p=>pine(p[0],p[1],p[2])).join("")+
+  /* the road, the snowdrift across it and the TV truck */'<path d="M0 560C100 548 190 560 260 530S310 470 322 470" fill="none" stroke="#1d2731" stroke-width="20" stroke-linecap="round"/>'+mP("M40 540l14 30M56 536l14 30M72 534l14 30","mw")+
+  mR(150,522,92,36,6)+mR(222,528,16,24,3,"mg")+mT("TV TRUCK",196,576,6)+mT("ROAD CLOSED",70,592,7,0,"rgba(200,220,235,.5)")+mT("SNOW",660,30,9,0,"rgba(200,220,235,.5)")+mT("PORCH",736,236,7,90),
+ rooms:{control:[150,40,200,146,"#121a25","mGrid"],star:[358,40,162,146],hall:[282,206,226,196,"#16211c","mPlank","M300 194H490L520 224V384L490 414H300L270 384V224Z","mw",[282,206,226,196]],
+  kitchen:[84,194,178,150,"#191c20","mGrid"],test:[84,352,178,150,"#191c20","mGrid"],wardrobe:[528,150,180,172],boiler:[528,330,180,120,"#1b1b1b","mGrid"],
+  grotto:[330,422,190,150,"#1f1719","mPlank","M370 422H480Q520 422 520 462V532Q520 572 480 572H370Q330 572 330 532V462Q330 422 370 422Z","mw",[344,430,166,136]]},
+ doors:[[310,190,340,190,14],[420,190,452,190,14],[266,260,266,292,14],[266,356,266,380,14],[150,348,182,348,14],[524,250,524,282,14],[524,345,524,372,14],[400,418,440,418,14],[708,220,708,252,5]],
  over:
-  /* grotto: throne and sack */mR(92,208,40,46,6,"mr")+mC(170,236,16,"mg")+
-  /* great hall: the tree and the switch */'<path class="mt" d="M318 172l40 62h-22l28 36h-92l28-36h-22z"/>'+mR(236,214,12,26,2,"mg")+
-  /* control room: desks and screens */mR(408,232,126,22,2)+[0,1,2,3].map(i=>mR(412+i*31,206,24,16,1,"mg")).join("")+
-  /* boiler room: boiler, generator, fuse board */mC(112,478,28)+mR(160,452,46,52,3)+mR(190,332,22,40,2,"mg")+
-  /* bake kitchen: three benches */[0,1,2].map(i=>mR(240+i*48,444,38,70,3)+mC(259+i*48,462,7)).join("")+
-  /* test kitchen: ovens */[0,1,2,3].map(i=>mR(408+i*33,490,27,30,2)).join("")+mR(408,440,60,18,2)+
-  /* Barnaby's room: mirror and couch */mR(670,105,56,12,2,"mg")+mR(644,236,84,34,8)+
-  /* wardrobe: rails */mP("M572 470h148M572 490h148")+[0,1,2,3,4,5,6].map(i=>mP("M"+(582+i*20)+" 470v14")).join("")});
+  /* porch */mR(710,196,16,80,2)+
+  /* great hall: the tree, the switch and the cameras */'<path class="mt" d="M396 280l44 66h-24l30 40h-100l30-40h-24z"/>'+mR(276,300,10,24,2,"mg")+mC(322,236,8)+mC(476,244,8)+mP("M322 236l14 12M476 244l-14 12")+
+  /* control room: desk and screens */mR(162,152,176,22,2)+[0,1,2,3,4].map(i=>mR(166+i*34,126,26,16,1,"mg")).join("")+
+  /* Barnaby's room: mirror and couch */mR(452,50,56,12,2,"mg")+mR(376,142,84,34,8)+
+  /* bake kitchen: three benches */[0,1,2].map(i=>mR(98+i*54,278,42,56,3)+mC(119+i*54,294,7)).join("")+
+  /* test kitchen: ovens and stores */[0,1,2,3].map(i=>mR(96+i*40,462,32,30,2)).join("")+mR(96,424,60,18,2)+
+  /* wardrobe: rails and the make-up chair */mP("M544 274h148M544 298h148")+[0,1,2,3,4,5,6].map(i=>mP("M"+(554+i*20)+" 274v14")).join("")+mC(676,238,10,"mr")+
+  /* boiler room: boiler, generator, fuse board */mC(662,412,26)+mR(588,394,44,46,3)+mR(680,338,20,34,2,"mg")+
+  /* grotto: throne and sack */mR(352,506,40,46,6,"mr")+mC(470,530,16,"mg")});
 return {id:"bake",num:3,title:"Murder at the Sugarplum Bake-Off",tag:"Christmas Eve, a live TV baking final, and a blizzard on the mountain road. The star judge is dead under the tree.",pitch:"The live Christmas Eve final of a TV baking contest, snowed in at a mountain lodge. The star judge is found dead under the great Christmas tree.",victim:"Barnaby Crane",vs:"Barnaby",him:"him",found:"The body was found in the Great Hall.",mapTitle:"The lodge",mapWord:"map of the lodge",PLACES,CLUES,KILLER,CAST,C,CASE,SOLUTION,HOWRX,WHYRX,MAPART:M.art,MAPPOS:M.pos};
 })());
 /* ---------- Story 4: the vineyard wedding ---------- */
@@ -728,22 +741,26 @@ const SOLUTION=["Roz Ashby killed her brother Walter, by bolting him in the tank
  "Everyone else was hiding something smaller, from Declan's debts to the chef's pigeons."];
 const HOWRX=/co2|carbon|\bgas|suffocat|asphyx|smother|ferment|fumes|\bair\b|oxygen|\bfan\b|(lock|shut|bolt|trap|seal)(ed|ped)? (him )?in|bolt/;
 const WHYRX=/\bs[eo]l[dl]|\bsale\b|resort|golf|grandview|hotel|develop|\bvines\b|contract/;
-const M=plan({bg:"#12201a",bgPat:"mRow",
- under:mT("VINES",30,300,9,-90,"rgba(140,200,140,.55)")+mT("VINES",772,300,9,90,"rgba(140,200,140,.55)")+mT("LANDSLIDE: ROAD CLOSED",400,588,8,0,"rgba(200,220,200,.5)")+
-  '<rect x="60" y="60" width="686" height="480" rx="6" fill="#1d1a15"/>'+mT("PATH",310,304,8),
- hallFill:"#231f18",
- halls:[[70,280,486,40],[546,70,10,460],[556,285,180,30]],
- rooms:{tank:[70,70,150,210,"#15201f","mGrid"],barrel:[228,70,160,210],tasting:[396,70,150,210],yard:[70,320,150,210,"#231f18","mDot"],suite:[228,320,160,210,"#1f1a1f"],office:[396,320,150,210],marquee:[556,95,180,190,"#1c2118"],house:[556,315,180,190]},
- doors:[[130,280,162,280],[292,280,324,280],[455,280,487,280],[130,320,162,320],[292,320,324,320],[455,320,487,320],[625,285,657,285],[625,315,657,315]],
+/* An estate, not one building: the winery, the farmhouse, a guest cottage and the wedding tent on the lawn, with vines all round. */
+const M=plan({bg:"#12201a",bgPat:"mRow",hallFill:"#231f18",
+ under:'<ellipse cx="625" cy="392" rx="172" ry="150" fill="#16251b"/>'+
+  '<path d="M0 600C90 560 150 590 250 590S470 600 470 520S470 420 500 400" fill="none" stroke="#2a251c" stroke-width="18" stroke-linecap="round"/><path d="M440 300C470 250 520 230 600 204" fill="none" stroke="#2a251c" stroke-width="12" stroke-linecap="round"/><path d="M150 396V426M330 348V426" fill="none" stroke="#2a251c" stroke-width="14"/>'+
+  [[52,42,410,166],[236,200,196,156],[52,242,192,162],[52,418,390,166],[548,42,206,166]].map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="4" fill="#231f18"/>').join("")+
+  mT("VINES",500,120,9,-90,"rgba(140,200,140,.55)")+mT("VINES",774,300,9,90,"rgba(140,200,140,.55)")+mT("VINES",470,250,8,0,"rgba(140,200,140,.4)")+mT("LAWN",625,530,8,0,"rgba(170,210,170,.5)")+
+  /* the landslide across the drive */mC(60,582,12,"mw")+mC(84,574,9,"mw")+mC(104,586,10,"mw")+mT("LANDSLIDE: ROAD CLOSED",220,572,7,0,"rgba(200,220,200,.55)")+
+  /* pond */'<ellipse cx="500" cy="60" rx="30" ry="18" fill="rgba(60,160,185,.22)" stroke="rgba(120,200,215,.5)"/>',
+ rooms:{tank:[60,50,176,176,"#15201f","mGrid"],barrel:[244,50,210,150],tasting:[244,208,180,140],yard:[60,250,176,146,"#231f18","mDot",null,"md"],house:[60,426,196,150],office:[264,426,170,150],suite:[556,50,190,150,"#1f1a1f"],
+  marquee:[530,306,190,176,"#1c2118","mDot","M560 280H690L750 340V442L690 502H560L500 442V340Z","mw",[530,306,190,176]]},
+ doors:[[240,120,240,152,14],[300,204,332,204,14],[260,486,260,518,14],[150,226,150,226,1],[130,226,170,226,5],[310,348,350,348,5],[130,426,170,426,5],[310,426,350,426,5],[556,160,556,190,5],[500,376,500,408,5]],
  over:
-  /* tank room: tanks and fan */[0,1,2].map(i=>mC(100+i*44,236,18)).join("")+mC(196,96,12,"mg")+mP("M186 96h20M196 86v20")+
-  /* barrel hall: barrels and lift */[0,1,2,3,4].map(i=>mC(250+i*28,232,11)+mC(250+i*28,258,11)).join("")+mR(354,80,26,30,2,"mg")+
-  /* tasting room: bar and bottles */mR(408,236,126,18,3)+[0,1,2,3,4,5,6,7].map(i=>mC(416+i*15,222,3,"mg")).join("")+
-  /* yard: kennel, shed, car */mR(84,486,34,30,2,"mg")+mR(150,470,58,48,2)+mR(160,414,40,20,8,"ml")+
-  /* bridal suite: stool, mirror */mC(308,470,16)+mR(240,500,60,12,2,"mg")+
-  /* office: desk */mR(410,474,80,30,3)+mC(450,518,8)+
-  /* marquee: round tables */[[600,214],[660,214],[708,250],[630,256]].map(p=>mC(p[0],p[1],15,"ml")).join("")+
-  /* farmhouse: hearth and table */mR(690,325,36,16,2,"mr")+mR(590,440,80,36,4)});
+  /* tank room: tanks and the fan */[0,1,2].map(i=>mC(96+i*52,192,20)+mC(96+i*52,192,6)).join("")+mC(214,72,12,"mg")+mP("M204 72h20M214 62v20")+
+  /* barrel hall: barrels and the old wine lift */[0,1,2,3,4,5].map(i=>mC(262+i*28,160,10)+mC(262+i*28,182,10)).join("")+mR(424,58,24,30,2,"mg")+
+  /* tasting room: bar and bottles */mR(256,320,156,18,3)+[0,1,2,3,4,5,6,7,8].map(i=>mC(266+i*16,308,3,"mg")).join("")+
+  /* yard: kennel, shed, parked cars */mR(70,358,34,30,2,"mg")+mR(176,332,52,56,2)+mR(118,300,44,22,8,"ml")+mR(118,330,44,22,8,"ml")+
+  /* farmhouse: hearth and kitchen table */mR(214,434,34,16,2,"mr")+mR(86,530,90,34,4)+
+  /* office: desk */mR(280,526,80,30,3)+mC(320,512,8)+
+  /* cottage: mirror, stool and the gown */mR(566,182,60,12,2,"mg")+mC(650,176,12)+mR(690,130,46,60,6)+
+  /* marquee: pole, round tables and guy ropes */mC(625,391,5,"mg")+[[580,446],[640,458],[700,436],[696,384]].map(p=>mC(p[0],p[1],15,"ml")).join("")+mP("M560 280l-14-14M690 280l14-14M750 340l16-8M750 442l16 8M690 502l14 14M560 502l-14 14M500 442l-16 8M500 340l-16-8")});
 return {id:"vine",num:4,title:"Murder at the Vineyard Wedding",tag:"The night before a wedding among the vines. A landslide has closed the road, and the father of the bride is dead in the tank room.",pitch:"The night before a wedding at a family vineyard in harvest week. A landslide shuts the valley road, and the father of the bride is found dead where the wine ferments.",victim:"Walter Ashby",vs:"Walter",him:"him",found:"The body was found in the tank room.",mapTitle:"The estate",mapWord:"map of the estate",PLACES,CLUES,KILLER,CAST,C,CASE,SOLUTION,HOWRX,WHYRX,MAPART:M.art,MAPPOS:M.pos};
 })());
 /* ---------- Story 5: the Golden Heron Ball ---------- */
@@ -870,21 +887,23 @@ const SOLUTION=["Bastien Villere killed his uncle Armand, by strangling him with
  "Everyone else was hiding something smaller, from the queen's glass tiara to the plastic baby in the king cake."];
 const HOWRX=/bead|strangl|chok|garrot|throttl|necklace/;
 const WHYRX=/inherit|\bheir|\bwill\b|fortune|marr|wedding|engage|cut (him |bastien )?(out|off)|debt|loan|money|\bowe/;
-const M=plan({bg:"#14181d",bgPat:"mDot",
- under:'<rect x="58" y="56" width="690" height="488" rx="4" fill="#1b1c1f" stroke="#70859a" stroke-width="3"/>'+
-  mT("PARADE ROUTE",400,34,10,0,"rgba(201,164,92,.7)")+mT("PARADE ROUTE",400,586,10,0,"rgba(201,164,92,.7)")+mT("PASSAGE",310,304,8)+mT("GATE",772,415,7,-90),
- halls:[[70,280,486,40],[546,70,10,460],[556,285,180,30]],
- rooms:{floats:[70,70,150,210,"#1d1817"],ballroom:[228,70,160,210],bar:[396,70,150,210,"#1f1a1f"],throws:[70,320,150,210,"#16211c","mGrid"],kitchen:[228,320,160,210,"#191c20","mGrid"],costume:[396,320,150,210],captain:[556,95,180,190,"#121a25"],yard:[556,315,180,190,"#16242b","mDot"]},
- doors:[[130,280,162,280],[292,280,324,280],[455,280,487,280],[130,320,162,320],[292,320,324,320],[455,320,487,320],[625,285,657,285],[625,315,657,315],[736,400,736,432]],
+/* An old warehouse on the parade route: the big float den, the ballroom built into it, and a walled courtyard with the only gate. */
+const M=plan({bg:"#14181d",bgPat:"mDot",hallFill:"#1b1c1f",
+ under:'<rect x="48" y="48" width="708" height="504" rx="3" fill="#1b1c1f" stroke="#70859a" stroke-width="3"/>'+
+  /* the street: streetcar tracks and the crowd */mP("M0 572h800M0 582h800")+Array.from({length:27},(x,i)=>mP("M"+(10+i*30)+" 568v18")).join("")+mT("PARADE ROUTE",250,598,8,0,"rgba(201,164,92,.7)")+mT("ALLEY",400,34,8)+
+  Array.from({length:14},(x,i)=>mC(420+i*26+(i%3)*4,560-(i%2)*6,4,"mg")).join(""),
+ rooms:{floats:[56,56,300,260,"#1d1817"],ballroom:[364,56,250,180],bar:[622,56,126,180,"#1f1a1f"],captain:[364,244,150,130,"#121a25"],kitchen:[364,382,150,162,"#191c20","mGrid"],throws:[56,324,146,220,"#16211c","mGrid"],costume:[210,324,146,220],yard:[522,244,226,300,"#16242b","mDot",null,"md"]},
+ doors:[[360,130,360,170,14],[618,130,618,162,14],[110,320,142,320,14],[260,320,292,320,14],[420,240,452,240,14],[550,240,582,240,14],[420,378,452,378,14],[518,440,518,472,14]],
  over:
-  /* float den: two floats */mR(84,196,120,34,10,"mg")+mR(128,182,30,14,3,"mg")+mR(84,240,120,30,10)+[0,1,2,3].map(i=>mC(100+i*30,232,4)).join("")+
-  /* ballroom: stage, dais, dance floor */mR(236,220,30,50,3,"mg")+mR(346,84,34,40,3,"mr")+mC(322,226,30,"ml")+
-  /* bar: counter and stools */mR(408,232,126,18,3)+[0,1,2,3,4].map(i=>mC(420+i*26,264,6)).join("")+mR(512,82,24,18,2,"mg")+
-  /* throw room: shelves of beads and the case */mP("M82 470h126M82 490h126M82 510h126")+[0,1,2,3,4,5,6].map(i=>mC(92+i*18,452,4,"mg")).join("")+mR(180,332,30,40,2,"mg")+
-  /* kitchen: the king cake */mC(308,466,26,"mg")+mC(308,466,11)+mR(238,500,140,18,2)+
-  /* costume room: rails and masks */mP("M408 470h126M408 494h126")+[0,1,2,3,4,5].map(i=>mP("M"+(418+i*20)+" 470v14")).join("")+mC(516,520,7,"mr")+
-  /* captain's room: desk and safe */mR(640,226,80,30,3)+mR(706,105,22,22,2,"mg")+
-  /* courtyard: hoist, float, gate */mC(596,470,10,"mg")+mR(630,440,90,36,10)+mP("M736 400v32","mw")});
+  /* courtyard wall */mP("M522 244V544H748V244","mw")+
+  /* float den: three floats, the king's in front, and the big street doors */mR(84,150,250,42,18,"mg")+mR(292,157,28,28,4,"mr")+mR(84,206,226,36,16)+mR(84,258,204,36,16)+[0,1,2,3,4].map(i=>mC(110+i*44,198,4)+mC(110+i*40,248,4)+mC(108+i*36,300,4)).join("")+mR(46,140,8,120,1,"mg")+
+  /* ballroom: stage, dais and dance floor */mR(372,150,30,78,3,"mg")+mR(566,66,38,44,3,"mr")+mC(490,172,36,"ml")+mC(490,172,12)+
+  /* bar: counter, stools and the door screen */mR(632,196,106,16,3)+[0,1,2,3].map(i=>mC(646+i*26,222,6)).join("")+mR(716,64,24,18,2,"mg")+
+  /* captain's room: desk and safe */mR(430,334,72,28,3)+mR(484,252,22,22,2,"mg")+
+  /* kitchen: the king cake */mC(440,500,24,"mg")+mC(440,500,10)+mR(372,522,34,14,2)+mR(474,392,32,60,2)+
+  /* throw room: shelves of beads and the case */mP("M66 480h126M66 502h126M66 524h126")+[0,1,2,3,4,5,6].map(i=>mC(76+i*18,468,4,"mg")).join("")+mR(164,334,28,40,2,"mg")+
+  /* costume room: rails and masks */mP("M220 480h126M220 504h126")+[0,1,2,3,4,5].map(i=>mP("M"+(230+i*20)+" 480v14")).join("")+mC(330,528,7,"mr")+
+  /* courtyard: hoist, a float, the chained gate */mC(560,500,10,"mg")+mP("M560 500v-40h30")+mR(604,410,124,42,16)+mC(630,456,4)+mC(700,456,4)+mR(606,540,64,8,1,"mg")+mT("GATE",638,534,6)});
 return {id:"krewe",num:5,title:"Murder at the Golden Heron Ball",tag:"A masked Carnival ball in New Orleans. The gate is chained till morning, and the krewe's captain is dead on the king's float.",pitch:"A masked Mardi Gras ball in a New Orleans float den. The gate is chained for the night, and the krewe's captain is found dead on the king's float.",victim:"Armand Villere",vs:"Armand",him:"him",found:"The body was found in the float den.",mapTitle:"The den",mapWord:"map of the den",PLACES,CLUES,KILLER,CAST,C,CASE,SOLUTION,HOWRX,WHYRX,MAPART:M.art,MAPPOS:M.pos};
 })());
 /* ---------- Story 6: the museum gala ---------- */
@@ -1010,22 +1029,26 @@ const SOLUTION=["Imogen Clarke killed Sterling Voss, by stabbing him with the Me
  "Everyone else was hiding something smaller, from the glued Ming vase to the critic who can't see blue."];
 const HOWRX=/dagger|stab|stiletto|knife|knifed|blade/;
 const WHYRX=/fake|forg|\bcop(y|ied|ies)\b|swap|switch|x[\s-]?ray|\bsold\b|sell|stole|steal|theft|original|replica|expos|found out|discover|real (one|painting|lady)|cover/;
-const M=plan({bg:"#15171c",
- under:'<rect x="58" y="56" width="690" height="488" rx="4" fill="#1b1c1f" stroke="#70859a" stroke-width="3"/>'+
-  [0,1,2,3,4,5,6,7,8,9,10,11].map(i=>mR(64+i*60,44,24,10,1,"mw")+mR(64+i*60,546,24,10,1,"mw")).join("")+
-  mT("STEEL SHUTTERS DOWN",400,30,9,0,"rgba(200,210,225,.5)")+mT("STEEL SHUTTERS DOWN",400,586,9,0,"rgba(200,210,225,.5)")+mT("LONG GALLERY",310,304,8)+mT("CAFE",766,304,7,-90),
- halls:[[70,280,486,40],[546,70,10,460],[556,285,180,30]],
- rooms:{egypt:[70,70,150,210,"#211d15"],rotunda:[228,70,160,210,"#1a1a22"],blue:[396,70,150,210,"#131c2b"],armoury:[70,320,150,210,"#1b1b1b","mGrid"],store:[228,320,160,210,"#1b1c1f","mGrid"],lab:[396,320,150,210,"#191c20","mGrid"],office:[556,95,180,190],security:[556,315,180,190,"#121a25","mGrid"]},
- doors:[[130,280,162,280],[292,280,324,280],[455,280,487,280],[130,320,162,320],[292,320,324,320],[455,320,487,320],[625,285,657,285],[625,315,657,315]],
+/* A museum built round its rotunda: a long picture gallery across the top, an old west wing and the workrooms to the east. */
+const M=plan({bg:"#15171c",hallFill:"#1b1c1f",
+ under:'<path d="M52 142H272V32H756V468H508V566H312V506H52Z" fill="#1b1c1f" stroke="#70859a" stroke-width="3"/>'+
+  /* steel shutters over every window */[0,1,2,3,4,5,6,7].map(i=>mR(290+i*58,26,26,8,1,"mw")).join("")+[0,1,2,3,4].map(i=>mR(44,160+i*68,8,26,1,"mw")+mR(756,60+i*82,8,26,1,"mw")).join("")+
+  mT("STEEL SHUTTERS DOWN",150,128,8,0,"rgba(200,210,225,.5)")+
+  /* front steps and the sculpture garden */mP("M326 572h168M336 580h148M346 588h128")+mT("FRONT STEPS",410,599,6)+[[560,510],[620,540],[690,500],[740,548]].map(p=>mC(p[0],p[1],12,"mt")).join("")+mR(640,556,30,16,2)+mT("SCULPTURE GARDEN",650,590,6)+
+  [[80,540],[150,560],[230,548]].map(p=>mC(p[0],p[1],11,"mt")).join(""),
+ rooms:{blue:[280,40,300,130,"#131c2b"],office:[588,40,160,132],egypt:[60,150,210,190,"#211d15"],armoury:[60,348,210,150,"#1b1b1b","mGrid"],
+  rotunda:[318,214,164,156,"#1a1a22","mPlank","M282 292a118 118 0 1 0 236 0a118 118 0 1 0 -236 0Z","mw",[318,214,164,156]],
+  lab:[538,180,210,150,"#191c20","mGrid"],store:[538,338,210,122,"#1b1c1f","mGrid"],security:[320,418,180,140,"#121a25","mGrid"]},
+ doors:[[384,172,416,172,12],[276,276,276,308,18],[528,276,528,308,26],[384,414,416,414,14],[584,90,584,122,14],[140,344,172,344,14],[620,334,652,334,14],[384,562,436,562,5]],
  over:
-  /* Egypt room: mummy cases */[0,1,2].map(i=>mR(88+i*42,200,26,62,12,"mg")).join("")+
-  /* rotunda: the round floor, stage and piano */mC(308,200,58,"ml")+mC(308,200,40,"ml")+mR(288,84,40,22,2,"mg")+mC(352,254,9)+
-  /* Blue Gallery: the painting and a bench */mR(446,80,50,8,1,"mg")+'<rect x="452" y="74" width="38" height="6" fill="rgba(90,150,235,.55)"/>'+mR(436,228,70,16,3)+
-  /* armoury: cases and a suit of armour */[0,1,2,3].map(i=>mR(84+i*32,490,24,28,1)).join("")+mC(190,440,9,"mg")+mP("M190 449v26M178 458h24")+
-  /* store room: crates */[[240,470,36,36],[282,480,28,26],[240,430,26,30],[330,476,46,40]].map(c=>mR(c[0],c[1],c[2],c[3],1)+mP("M"+c[0]+" "+c[1]+"l"+c[2]+" "+c[3])).join("")+
-  /* lab: easel and bench */mP("M430 516l16-56l16 56M438 492h16")+mR(476,480,60,22,2)+
-  /* office: desk */mR(640,224,80,30,3)+mC(680,266,8)+
-  /* security: screens and lockers */[0,1,2,3].map(i=>mR(572+i*30,470,24,16,1,"mg")).join("")+mR(704,330,24,60,1)+mP("M704 350h24M704 370h24")});
+  /* rotunda: the ring of columns, the stage and the piano */mC(400,292,98,"ml")+Array.from({length:12},(x,i)=>mC(Math.round(400+108*Math.cos(i*Math.PI/6+0.26)),Math.round(292+108*Math.sin(i*Math.PI/6+0.26)),4)).join("")+mR(380,186,40,16,2,"mg")+mC(462,356,9)+
+  /* Blue Gallery: the painting, other frames and a bench */mR(394,42,72,10,1,"mg")+'<rect x="400" y="44" width="60" height="6" fill="rgba(90,150,235,.6)"/>'+[300,340,490,530].map(x=>mR(x,42,28,6,1)).join("")+mR(390,140,80,14,3)+
+  /* office: desk */mR(652,132,80,28,3)+mC(692,122,8)+
+  /* Egypt room: mummy cases */[0,1,2].map(i=>mR(84+i*52,262,28,64,12,"mg")).join("")+
+  /* armoury: cases and a suit of armour */[0,1,2,3].map(i=>mR(76+i*46,458,34,30,1)).join("")+mC(244,420,9,"mg")+mP("M244 429v24M232 438h24")+
+  /* lab: easel and bench */mP("M716 320l-16-56l-16 56M692 298h16")+mR(552,294,70,24,2)+
+  /* store room: crates */[[552,410,36,36],[594,420,28,26],[690,404,46,44]].map(c=>mR(c[0],c[1],c[2],c[3],1)+mP("M"+c[0]+" "+c[1]+"l"+c[2]+" "+c[3])).join("")+
+  /* security: screens and lockers */[0,1,2,3].map(i=>mR(332+i*32,528,24,16,1,"mg")).join("")+mR(468,428,24,60,1)+mP("M468 448h24M468 468h24")});
 return {id:"gala",num:6,title:"Murder at the Museum Gala",tag:"A gala night for a great painting. The steel shutters are down until morning, and the director is dead among the mummies.",pitch:"A black-tie gala to unveil a museum's most famous painting. The steel security shutters drop, and the director is found dead in the Egypt room.",victim:"Sterling Voss",vs:"Sterling",him:"him",found:"The body was found in the Egypt room.",mapTitle:"The museum",mapWord:"map of the museum",PLACES,CLUES,KILLER,CAST,C,CASE,SOLUTION,HOWRX,WHYRX,MAPART:M.art,MAPPOS:M.pos};
 })());
 /* ---------- Which story is being played ---------- */
